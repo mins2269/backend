@@ -21,6 +21,20 @@ public class UserRepository {
                 (row, i) -> new User(row.getLong("user_id"), row.getString("nickname"), isNew), authSubject);
     }
 
+    public record Profile(String nickname, boolean terminologyEnabled) {}
+
+    public Profile findProfile(long id) {
+        return db.queryForObject("SELECT nickname, terminology_enabled FROM users WHERE user_id = ?",
+                (row, i) -> new Profile(row.getString("nickname"), row.getBoolean("terminology_enabled")), id);
+    }
+
+    /** null인 값은 바꾸지 않는다. */
+    public void update(long id, String nickname, Boolean terminologyEnabled) {
+        db.update("UPDATE users SET nickname = COALESCE(?, nickname), "
+                        + "terminology_enabled = COALESCE(?, terminology_enabled) WHERE user_id = ?",
+                nickname, terminologyEnabled, id);
+    }
+
     public boolean exists(long id) {
         return db.queryForObject("SELECT COUNT(*) FROM users WHERE user_id = ?", Integer.class, id) > 0;
     }
